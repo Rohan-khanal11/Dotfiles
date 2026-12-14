@@ -26,3 +26,5 @@ export LIBVIRT_DEFAULT_URI="qemu:///system"
 
 # Created by `pipx` on 2026-05-18 11:26:18
 export PATH="$PATH:/home/khanal/.local/bin"
+
+source /home/khanal/.config/hypr/scripts/qs-prompt.sh
