@@ -1,5 +1,5 @@
 return {
     terminal    = "ghostty",
-    fileManager = "nautilus",
+    fileManager = "nautilus --new-window",
     browser     = "brave-origin-nightly",
 }

@@ -25,12 +25,29 @@ ShellRoot {
         WlrLayershell.namespace: "launcher"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-        onVisibleChanged: if (visible) { search.text = ""; search.forceActiveFocus() }
+        // full, alphabetically sorted app list (no filtering)
+        property var apps: DesktopEntries.applications.values
+            .filter(e => !e.noDisplay)
+            .sort((a, b) => a.name.localeCompare(b.name))
+
+        onVisibleChanged: if (visible) {
+            search.text = ""
+            list.currentIndex = 0
+            search.forceActiveFocus()
+        }
 
         function launch(entry) {
             if (!entry) return
             entry.execute()
             root.open = false
+        }
+
+        function rotateTo(query) {
+            const q = query.toLowerCase().trim();
+            if (!q) return;
+            let i = apps.findIndex(e => e.name.toLowerCase().startsWith(q));
+            if (i < 0) i = apps.findIndex(e => e.name.toLowerCase().includes(q));
+            if (i >= 0) list.currentIndex = i;
         }
 
         Rectangle {
@@ -61,7 +78,7 @@ ShellRoot {
                         font: search.font
                     }
 
-                    onTextChanged: list.currentIndex = 0
+                    onTextChanged: win.rotateTo(text)
                     Keys.onEscapePressed: root.open = false
                     Keys.onDownPressed: list.incrementCurrentIndex()
                     Keys.onUpPressed: list.decrementCurrentIndex()
@@ -77,30 +94,33 @@ ShellRoot {
                     Layout.fillHeight: true
                     clip: true
                     currentIndex: 0
-                    highlightMoveDuration: 0
 
-                    model: ScriptModel {
-                        values: {
-                            const q = search.text.toLowerCase();
-                            return DesktopEntries.applications.values
-                                .filter(e => !e.noDisplay && e.name.toLowerCase().includes(q))
-                                .sort((a, b) => {
-                                    const as = a.name.toLowerCase().startsWith(q);
-                                    const bs = b.name.toLowerCase().startsWith(q);
-                                    if (as !== bs) return as ? -1 : 1;
-                                    return a.name.localeCompare(b.name);
-                                });
-                        }
-                    }
+                    // keep the current item centered; list scrolls ("rotates") to it
+                    highlightRangeMode: ListView.StrictlyEnforceRange
+                    preferredHighlightBegin: (height - 44) / 2
+                    preferredHighlightEnd: (height + 44) / 2
+                    highlightMoveDuration: 250
+                    keyNavigationWraps: true
+
+                    model: ScriptModel { values: win.apps }
 
                     delegate: Rectangle {
+                        id: del
                         required property var modelData
                         required property int index
                         property var entry: modelData
+
+                        // distance from vertical center, 0..1
+                        property real dist: Math.min(1,
+                            Math.abs(y + height / 2 - (list.contentY + list.height / 2))
+                            / (list.height / 2))
+
                         width: list.width
                         height: 44
                         radius: 8
                         color: ListView.isCurrentItem ? Theme.rowHover : "transparent"
+                        opacity: 1 - dist * 0.65
+                        scale: 1 - dist * 0.2
 
                         RowLayout {
                             anchors.fill: parent
@@ -108,13 +128,13 @@ ShellRoot {
                             spacing: 10
 
                             Image {
-                                source: Quickshell.iconPath(modelData.icon, "application-x-executable")
+                                source: Quickshell.iconPath(del.modelData.icon, "application-x-executable")
                                 sourceSize: Qt.size(28, 28)
                                 Layout.preferredWidth: 28
                                 Layout.preferredHeight: 28
                             }
                             Text {
-                                text: modelData.name
+                                text: del.modelData.name
                                 color: Theme.text
                                 font.pixelSize: 15
                                 font.family: Theme.font
@@ -125,9 +145,10 @@ ShellRoot {
 
                         MouseArea {
                             anchors.fill: parent
-                            hoverEnabled: true
-                            onEntered: list.currentIndex = index
-                            onClicked: win.launch(modelData)
+                            onClicked: {
+                                if (del.ListView.isCurrentItem) win.launch(del.modelData)
+                                else list.currentIndex = del.index
+                            }
                         }
                     }
                 }

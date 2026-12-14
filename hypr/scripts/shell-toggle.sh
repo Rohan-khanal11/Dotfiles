@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 DIR=/home/khanal/.config/quickshell
-CONFIGS=("$DIR/Wallpaper.qml" "$DIR/bar.qml")
+CONFIGS=("$DIR/bar.qml")
 LAUNCHER="$DIR/launcher.qml"
 
 any_running() {

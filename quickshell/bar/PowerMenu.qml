@@ -70,7 +70,7 @@ PanelWindow {
         }
 
         // backdrop (click empty space to dismiss)
-        Rectangle { anchors.fill: parent; color: "black"; opacity: 0.6 * win.p }
+        Rectangle { anchors.fill: parent; color: Theme.scrim; opacity: win.p }
         MouseArea { anchors.fill: parent; onClicked: if (win.armed) win.dismissed() }
 
         Column {
@@ -88,7 +88,7 @@ PanelWindow {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: Qt.formatDateTime(clock.date, "h:mm:ss AP")
-                    color: Theme.text
+                    color: Theme.bright
                     font.family: Theme.font
                     font.pixelSize: 110
                     font.weight: Font.Light
@@ -96,8 +96,7 @@ PanelWindow {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: Qt.formatDateTime(clock.date, "dddd, d MMMM")
-                    color: Theme.text
-                    opacity: 0.7
+                    color: Theme.muted
                     font.family: Theme.font
                     font.pixelSize: 18
                 }
@@ -106,7 +105,7 @@ PanelWindow {
             // round buttons
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 28
+                spacing: 36
 
                 Repeater {
                     model: win.entries
@@ -115,30 +114,51 @@ PanelWindow {
                         required property var modelData
                         required property int index
                         readonly property bool selected: win.cur === index
+                        readonly property bool danger: modelData.danger
+                        readonly property color halo: danger ? Theme.bad : Theme.accent
                         width: win.d
                         height: win.d + 34
                         opacity: Math.max(0, Math.min(1, win.p * 2.2 - index * 0.2))
                         transform: Translate { y: (1 - win.p) * 24 }
 
+                        // outer glow ring
+                        Rectangle {
+                            anchors.centerIn: disc
+                            width: win.d + 44; height: width
+                            radius: width / 2
+                            color: Qt.alpha(item.halo, 0.07)
+                            opacity: item.selected ? 1 : 0
+                            scale: item.selected ? 1.1 : 0.8
+                            Behavior on opacity { NumberAnimation { duration: 200 } }
+                            Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+                        }
+                        // inner glow ring
+                        Rectangle {
+                            anchors.centerIn: disc
+                            width: win.d + 22; height: width
+                            radius: width / 2
+                            color: Qt.alpha(item.halo, 0.16)
+                            opacity: item.selected ? 1 : 0
+                            scale: item.selected ? 1.1 : 0.85
+                            Behavior on opacity { NumberAnimation { duration: 200 } }
+                            Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+                        }
+
                         Rectangle {
                             id: disc
                             width: win.d; height: win.d
                             radius: width / 2
-                            color: item.selected
-                            ? (item.modelData.danger ? "#e5484d" : Theme.select)
-                            : Qt.rgba(1, 1, 1, 0.06)
-                            border.color: item.selected ? "transparent" : Theme.borderHover
+                            color: item.selected ? Theme.select : Theme.row
+                            border.color: item.selected ? "transparent" : Theme.border
                             border.width: 1
-                            scale: item.selected ? 1.1 : 1
-                            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                            scale: item.selected ? 1.12 : 1
+                            Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
                             Behavior on color { ColorAnimation { duration: 160 } }
 
                             Text {
                                 anchors.centerIn: parent
                                 text: item.modelData.icon
-                                color: item.selected
-                                ? (item.modelData.danger ? "white" : Theme.selectFg)
-                                : Theme.text
+                                color: item.selected ? Theme.selectFg : Theme.text
                                 font.family: Theme.font
                                 font.pixelSize: 32
                                 Behavior on color { ColorAnimation { duration: 140 } }
@@ -147,13 +167,15 @@ PanelWindow {
 
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            y: win.d + 14
+                            y: win.d + 20
                             text: item.modelData.label
-                            color: Theme.text
+                            color: item.danger ? Theme.bad : Theme.text
                             font.family: Theme.font
                             font.pixelSize: 13
+                            font.letterSpacing: 1.5
+                            font.capitalization: Font.AllUppercase
                             opacity: item.selected ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: 140 } }
+                            Behavior on opacity { NumberAnimation { duration: 160 } }
                         }
 
                         MouseArea {

@@ -82,8 +82,7 @@ vim.pack.add({
 --  Colorscheme (palette + highlights in lua/mono.lua)
 -- ================================================================
 
-require('mono').setup({ transparent = true })
-require('mono').load()
+require('qs_theme').setup({ transparent = true })
 
 
 -- ================================================================

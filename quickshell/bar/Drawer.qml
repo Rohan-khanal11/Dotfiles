@@ -8,6 +8,8 @@ PanelWindow {
     id: win
     property real islandWidth: 400
     property bool open: true
+    property bool holdOpen: false
+    property var extraWindows: []
     default property alias content: body.data
     signal dismissed()
     signal closed()
@@ -38,7 +40,11 @@ PanelWindow {
     implicitWidth: Math.round(islandWidth)
     implicitHeight: Math.round(h)
 
-    HyprlandFocusGrab { windows: [win]; active: win.open; onCleared: win.dismissed() }
+    HyprlandFocusGrab {
+        windows: [win].concat(win.extraWindows)
+        active: win.open && !win.holdOpen
+        onCleared: if (!win.holdOpen) win.dismissed()
+    }
 
     Item {
         anchors.fill: parent

@@ -12,11 +12,14 @@ ShellRoot {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-        Item {
+        FocusScope {
             id: root
             anchors.fill: parent
+            focus: true
+            // safety net: any key that lands on root is handed to the input
+            Keys.forwardTo: [input]
             opacity: 0
-            OpacityAnimator on opacity { from: 0; to: 1; duration: 250 }
+            OpacityAnimator on opacity { from: 0; to: 1; duration: 120 }
 
             // ---------- config ----------
             readonly property color fg: Theme.bright
@@ -33,8 +36,9 @@ ShellRoot {
             // ---------- state ----------
             property int sel: 0
             property int page: 0
+            property bool animTurn: true
             property real turn: 0           // continuous dial position (animated)
-            Behavior on turn { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            Behavior on turn { enabled: root.animTurn; NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
 
             readonly property var entries: {
                 var all = DesktopEntries.applications.values, out = [];
@@ -46,23 +50,15 @@ ShellRoot {
                 return out;
             }
 
+            // no filtering: the dial always holds every app, search just rotates to the match
             property var allResults: {
-                var q = input.text.toLowerCase(), out = [];
-                if (q === "") {
-                    for (var i = 0; i < entries.length; i++) out.push(entries[i].e);
-                    return out;
-                }
-                var pre = [], rest = [];
-                for (var j = 0; j < entries.length; j++) {
-                    var idx = entries[j].n.indexOf(q);
-                    if (idx === 0) pre.push(entries[j].e);
-                    else if (idx > 0) rest.push(entries[j].e);
-                }
-                return pre.concat(rest);
+                var out = [];
+                for (var i = 0; i < entries.length; i++) out.push(entries[i].e);
+                return out;
             }
             readonly property int pages: Math.max(1, Math.ceil(allResults.length / maxApps))
             property var results: allResults.slice(page * maxApps, (page + 1) * maxApps)
-            onAllResultsChanged: { page = 0; sel = 0; turn = 0; }
+            onAllResultsChanged: { page = 0; sel = 0; turn = 0; if (input.text !== "") searchFor(input.text); }
             onSelChanged: { flash.restart(); iconPop.restart(); }
             onPageChanged: { flash.restart(); iconPop.restart(); }
 
@@ -75,6 +71,29 @@ ShellRoot {
                 else if (d < -n / 2) d += n;
                 turn += d;
                 sel = i;
+            }
+            // rotate the dial to an absolute index in allResults
+            function goTo(idx) {
+                var p = Math.floor(idx / maxApps), i = idx % maxApps;
+                if (p === page) { setSel(i); return; }
+                // different page: swap page, start a few slots back, then spin in
+                animTurn = false;
+                page = p; sel = i;
+                turn = i - 3;
+                animTurn = true;
+                turn = i;
+            }
+            function searchFor(query) {
+                var q = query.toLowerCase().trim(), idx = -1;
+                if (q === "") idx = 0;
+                else {
+                    for (var i = 0; i < entries.length; i++)
+                        if (entries[i].n.indexOf(q) === 0) { idx = i; break; }
+                    if (idx < 0)
+                        for (var j = 0; j < entries.length; j++)
+                            if (entries[j].n.indexOf(q) > 0) { idx = j; break; }
+                }
+                if (idx >= 0) goTo(idx);
             }
             function next() {
                 var n = results.length;
@@ -154,7 +173,7 @@ ShellRoot {
             // ---------- static outer tyre + top pointer ----------
             Canvas {
                 width: root.sz; height: root.sz; anchors.centerIn: parent
-                renderTarget: Canvas.FramebufferObject
+                renderTarget: Canvas.FramebufferObject; renderStrategy: Canvas.Threaded
                 onWidthChanged: requestPaint()
                 onPaint: {
                     var ctx = getContext("2d"); ctx.clearRect(0, 0, width, height);
@@ -177,7 +196,7 @@ ShellRoot {
             Canvas {
                 id: dial
                 width: root.sz; height: root.sz; anchors.centerIn: parent
-                renderTarget: Canvas.FramebufferObject
+                renderTarget: Canvas.FramebufferObject; renderStrategy: Canvas.Threaded
                 rotation: root.turn * 360 / Math.max(root.results.length, 1)
                 onWidthChanged: requestPaint()
                 onPaint: {
@@ -193,7 +212,7 @@ ShellRoot {
             Canvas {
                 id: kanaRing
                 width: root.sz; height: root.sz; anchors.centerIn: parent
-                renderTarget: Canvas.FramebufferObject
+                renderTarget: Canvas.FramebufferObject; renderStrategy: Canvas.Threaded
                 onWidthChanged: requestPaint()
                 RotationAnimator { target: kanaRing; from: 0; to: 360; duration: 90000; loops: Animation.Infinite; running: true }
                 onPaint: {
@@ -213,7 +232,7 @@ ShellRoot {
             Canvas {
                 id: geo
                 width: root.sz * 0.56; height: width; anchors.centerIn: parent
-                renderTarget: Canvas.FramebufferObject
+                renderTarget: Canvas.FramebufferObject; renderStrategy: Canvas.Threaded
                 onWidthChanged: requestPaint()
                 RotationAnimator { target: geo; from: 360; to: 0; duration: 120000; loops: Animation.Infinite; running: true }
                 onPaint: {
@@ -241,7 +260,7 @@ ShellRoot {
             }
             Canvas {
                 width: root.sz * 0.7; height: width; anchors.centerIn: parent
-                renderTarget: Canvas.FramebufferObject
+                renderTarget: Canvas.FramebufferObject; renderStrategy: Canvas.Threaded
                 onWidthChanged: requestPaint()
                 onPaint: {
                     var ctx = getContext("2d"); ctx.clearRect(0, 0, width, height);
@@ -302,7 +321,7 @@ ShellRoot {
                         anchors.centerIn: parent; width: 38; height: 38
                         source: root.iconFor(node.entry)
                         sourceSize: Qt.size(76, 76); smooth: true
-                        asynchronous: true; cache: false
+                        asynchronous: true; cache: true
                         visible: status === Image.Ready
                     }
                     Text {
@@ -339,7 +358,7 @@ ShellRoot {
                         anchors.fill: parent
                         source: root.iconFor(coreIcon.cur)
                         sourceSize: Qt.size(256, 256); smooth: true
-                        asynchronous: true; cache: false
+                        asynchronous: true; cache: true
                         visible: status === Image.Ready
                     }
                     Text {
@@ -378,11 +397,13 @@ ShellRoot {
                         selectionColor: Theme.selection; clip: true
                         renderType: Text.NativeRendering
                         focus: true
+                        activeFocusOnPress: true
                         Component.onCompleted: forceActiveFocus()
+                        onTextChanged: root.searchFor(text)
                         Keys.onPressed: (e) => {
                             var n = root.results.length;
-                            if (e.key === Qt.Key_Escape) Qt.quit();
-                            else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) root.launch();
+                            if (e.key === Qt.Key_Escape) { e.accepted = true; Qt.quit(); }
+                            else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { e.accepted = true; root.launch(); }
                             else if (e.key === Qt.Key_Right || e.key === Qt.Key_Down || e.key === Qt.Key_Tab ||
                                      (e.modifiers & Qt.ControlModifier && e.key === Qt.Key_N)) {
                                 if (n) root.next(); e.accepted = true;
@@ -424,6 +445,9 @@ ShellRoot {
             }
 
             MouseArea { anchors.fill: parent; z: -1; onClicked: Qt.quit() }
+
+            // if focus is ever lost, take it straight back
+            onActiveFocusChanged: if (!activeFocus) input.forceActiveFocus()
         }
     }
 }

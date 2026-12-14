@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 
 // Theme names, in cycling order (the qs-theme script reads this line):
-// @themes: mono catppuccin gruvbox nord tokyonight rosepine dracula macchiato everforest caesar solarized kanagawa onedark ayu nightfox palenight monokai
+// @themes: mono catppuccin rosepine everforest gruvbox dracula crimson teal amber paper
 Singleton {
     id: t
     readonly property string font: "Iosevka Nerd Font"
@@ -13,7 +13,8 @@ Singleton {
     // One small file shared by every Quickshell process, so the bar,
     // launcher and panels all switch live when it changes.
     readonly property string stateFile: Quickshell.env("HOME") + "/.local/state/qs-theme-name"
-    property string name: "mono"
+    property string name: "mono"     // shown (can be a live preview)
+    property string saved: "mono"    // stored on disk
 
     FileView {
         id: fv
@@ -28,7 +29,7 @@ Singleton {
     // keeps the last good theme if the file is empty or misspelled
     function read() {
         const n = fv.text().trim()
-        if (palettes[n]) name = n
+        if (palettes[n]) { name = n; saved = n }
     }
 
     // ---- palettes ----
@@ -46,80 +47,45 @@ Singleton {
             bright: "#cdd6f4", line: "#bac2de", good: "#a6e3a1", bad: "#f38ba8",
             accent2: "#cba6f7", warn: "#f9e2af", info: "#89dceb"
         },
-        gruvbox: {
-            base: "#282828", ink: "#ebdbb2", accent: "#fabd2f", text: "#ebdbb2", muted: "#928374",
-            bright: "#fbf1c7", line: "#d5c4a1", good: "#b8bb26", bad: "#fb4934",
-            accent2: "#d3869b", warn: "#fe8019", info: "#83a598"
-        },
-        nord: {
-            base: "#2e3440", ink: "#eceff4", accent: "#88c0d0", text: "#d8dee9", muted: "#7b88a1",
-            bright: "#eceff4", line: "#d8dee9", good: "#a3be8c", bad: "#bf616a",
-            accent2: "#b48ead", warn: "#ebcb8b", info: "#81a1c1"
-        },
-        tokyonight: {
-            base: "#1a1b26", ink: "#c0caf5", accent: "#7aa2f7", text: "#c0caf5", muted: "#565f89",
-            bright: "#c0caf5", line: "#a9b1d6", good: "#9ece6a", bad: "#f7768e",
-            accent2: "#bb9af7", warn: "#e0af68", info: "#7dcfff"
-        },
         rosepine: {
             base: "#191724", ink: "#e0def4", accent: "#ebbcba", text: "#e0def4", muted: "#6e6a86",
             bright: "#e0def4", line: "#908caa", good: "#9ccfd8", bad: "#eb6f92",
             accent2: "#c4a7e7", warn: "#f6c177", info: "#31748f"
-        },
-        dracula: {
-            base: "#282a36", ink: "#f8f8f2", accent: "#bd93f9", text: "#f8f8f2", muted: "#6272a4",
-            bright: "#ffffff", line: "#e2e2dc", good: "#50fa7b", bad: "#ff5555",
-            accent2: "#ff79c6", warn: "#f1fa8c", info: "#8be9fd"
-        },
-        macchiato: {
-            base: "#24273a", ink: "#cad3f5", accent: "#8aadf4", text: "#cad3f5", muted: "#6e738d",
-            bright: "#cad3f5", line: "#b8c0e0", good: "#a6da95", bad: "#ed8796",
-            accent2: "#c6a0f6", warn: "#eed49f", info: "#91d7e3"
         },
         everforest: {
             base: "#2d353b", ink: "#d3c6aa", accent: "#a7c080", text: "#d3c6aa", muted: "#859289",
             bright: "#e6dfc3", line: "#9da9a0", good: "#a7c080", bad: "#e67e80",
             accent2: "#d699b6", warn: "#dbbc7f", info: "#7fbbb3"
         },
-        solarized: {
-            base: "#002b36", ink: "#eee8d5", accent: "#268bd2", text: "#93a1a1", muted: "#586e75",
-            bright: "#fdf6e3", line: "#839496", good: "#859900", bad: "#dc322f",
-            accent2: "#d33682", warn: "#b58900", info: "#2aa198"
+        gruvbox: {
+            base: "#282828", ink: "#ebdbb2", accent: "#fabd2f", text: "#ebdbb2", muted: "#928374",
+            bright: "#fbf1c7", line: "#d5c4a1", good: "#b8bb26", bad: "#fb4934",
+            accent2: "#d3869b", warn: "#fe8019", info: "#83a598"
         },
-        kanagawa: {
-            base: "#1f1f28", ink: "#dcd7ba", accent: "#7e9cd8", text: "#dcd7ba", muted: "#727169",
-            bright: "#e6e0c2", line: "#c8c093", good: "#98bb6c", bad: "#e82424",
-            accent2: "#957fb8", warn: "#e6c384", info: "#7fb4ca"
+        dracula: {
+            base: "#282a36", ink: "#f8f8f2", accent: "#bd93f9", text: "#f8f8f2", muted: "#6272a4",
+            bright: "#ffffff", line: "#e2e2dc", good: "#50fa7b", bad: "#ff5555",
+            accent2: "#ff79c6", warn: "#f1fa8c", info: "#8be9fd"
         },
-        onedark: {
-            base: "#282c34", ink: "#abb2bf", accent: "#61afef", text: "#abb2bf", muted: "#5c6370",
-            bright: "#e6e6e6", line: "#9da5b4", good: "#98c379", bad: "#e06c75",
-            accent2: "#c678dd", warn: "#e5c07b", info: "#56b6c2"
+        crimson: {
+            base: "#1a1114", ink: "#f5e6e8", accent: "#e5484d", text: "#ecd9dc", muted: "#7d6a6e",
+            bright: "#fff0f1", line: "#d6b9bd", good: "#8fbf7f", bad: "#ff6b6b",
+            accent2: "#f2a65a", warn: "#f2c14e", info: "#7fa9d6"
         },
-        caesar: {
-            base: "#18211f", ink: "#ece3d0", accent: "#e0a63e", text: "#e6dcc6", muted: "#7d7a70",
-            bright: "#f6efe0", line: "#c9bfa8", good: "#6fa592", bad: "#d9483b",
-            accent2: "#d9603b", warn: "#e89a3c", info: "#6f93d6"
+        teal: {
+            base: "#0f1b1c", ink: "#d9f0ee", accent: "#2ec4b6", text: "#cfe8e5", muted: "#5f8081",
+            bright: "#eafffd", line: "#a6cfcb", good: "#7fd18b", bad: "#ef6f6c",
+            accent2: "#7bdff2", warn: "#f2c14e", info: "#6fb1e0"
         },
-        ayu: {
-            base: "#1f2430", ink: "#cccac2", accent: "#ffcc66", text: "#cccac2", muted: "#707a8c",
-            bright: "#f3f4f5", line: "#9aa5b8", good: "#87d96c", bad: "#f28779",
-            accent2: "#dfbfff", warn: "#ffa759", info: "#73d0ff"
+        amber: {
+            base: "#0a0700", ink: "#ffcf66", accent: "#ffb000", text: "#ffcf66", muted: "#8a6200",
+            bright: "#ffe29a", line: "#e6a800", good: "#ffd24d", bad: "#ff5f1f",
+            accent2: "#ff8800", warn: "#ffcc00", info: "#c98a00"
         },
-        nightfox: {
-            base: "#192330", ink: "#cdcecf", accent: "#719cd6", text: "#cdcecf", muted: "#738091",
-            bright: "#dfdfe0", line: "#aeafb0", good: "#81b29a", bad: "#c94f6d",
-            accent2: "#9d79d6", warn: "#dbc074", info: "#63cdcf"
-        },
-        palenight: {
-            base: "#292d3e", ink: "#a6accd", accent: "#c792ea", text: "#a6accd", muted: "#676e95",
-            bright: "#eeffff", line: "#959dcb", good: "#c3e88d", bad: "#f07178",
-            accent2: "#82aaff", warn: "#ffcb6b", info: "#89ddff"
-        },
-        monokai: {
-            base: "#272822", ink: "#f8f8f2", accent: "#a6e22e", text: "#f8f8f2", muted: "#75715e",
-            bright: "#ffffff", line: "#cfcfc2", good: "#a6e22e", bad: "#f92672",
-            accent2: "#ae81ff", warn: "#e6db74", info: "#66d9ef"
+        paper: {
+            base: "#f4ecd8", ink: "#3b3228", accent: "#c2410c", text: "#3b3228", muted: "#8a7d6a",
+            bright: "#1f1a14", line: "#5a4d3c", good: "#4d7c0f", bad: "#b91c1c",
+            accent2: "#0f766e", warn: "#b45309", info: "#1d6fa5"
         }
     })
     readonly property var pal: palettes[name]
@@ -200,6 +166,100 @@ Singleton {
     readonly property color lineFaint: Qt.alpha(line, 0.33)
     readonly property color selection: Qt.alpha(accent, 0.33)
     readonly property color glow: Qt.alpha(accent, 0.35)   // for shadows / focus rings
+
+    // ---- theme picker support (themes.qml) ----
+    readonly property var order: Object.keys(palettes)
+
+    // wallpaper per theme, "" = leave the wallpaper alone  (~ is fine)
+    readonly property var wallpapers: ({
+        mono: "/home/khanal/.config/hypr/images/vagabond2.png",
+        catppuccin: "/home/khanal/.config/hypr/images/wallhaven-k899o7_1920x1080.png",
+        rosepine: "/home/khanal/.config/hypr/images/wallhaven-d67q23_1920x1080.png",
+        everforest: "/home/khanal/.config/hypr/images/jkwvasp0pgz31.jpg",
+        gruvbox: "/home/khanal/.config/hypr/images/fall-echo-tries.png",
+        dracula: "/home/khanal/.config/hypr/images/street2.gif",
+        crimson: "/home/khanal/.config/hypr/images/s3ivcgw49q5i1.png",
+        teal: "/home/khanal/.config/hypr/images/wallhaven-zpp7mw_1920x1080.png",
+        amber: "/home/khanal/.config/hypr/images/tree.jpg",
+        paper: "/home/khanal/.config/hypr/images/white.jpg"
+    })
+
+    function put(file, s) {
+        Quickshell.execDetached(["sh", "-c", "mkdir -p \"$(dirname \"$1\")\" && printf '%s' \"$2\" > \"$1\"", "sh", file, s])
+    }
+    // same method as Wallpaper.qml: set it live on every monitor, then save it in hyprpaper.conf
+    // (writes a log to ~/.cache/qs-theme.log so a blank wallpaper can be traced)
+    function setWall(path) {
+        if (!path) return
+        path = path.replace(/^~/, Quickshell.env("HOME"))
+        const names = Quickshell.screens.map(s => s.name)
+        if (names.length === 0) names.push("")
+        Quickshell.execDetached(["sh", "-c", `
+            mkdir -p "$HOME/.cache"
+            exec >>"$HOME/.cache/qs-theme.log" 2>&1
+            echo "--- $(date +%T) apply: $1"
+            p="$1"; shift
+            if [ ! -f "$p" ]; then echo "FILE NOT FOUND: $p"; exit 1; fi
+            pgrep -x hyprpaper >/dev/null || { echo "starting hyprpaper"; hyprpaper >/dev/null 2>&1 & sleep 1; }
+            for m in "$@"; do
+                hyprctl hyprpaper wallpaper "$m,$p,cover" 2>&1
+            done
+            f="$HOME/.config/hypr/hyprpaper.conf"
+            [ -f "$f" ] && [ ! -f "$f.bak" ] && cp "$f" "$f.bak"
+            tmp=$(mktemp)
+            if [ -f "$f" ]; then
+                awk '
+                    /^[[:space:]]*wallpaper[[:space:]]*[{]/ { skip=1 }
+                    skip { if ($0 ~ /[}]/) skip=0; next }
+                    /^[[:space:]]*(preload|wallpaper)[[:space:]]*=/ { next }
+                    { print }
+                ' "$f" > "$tmp"
+            fi
+            printf '%s\n' 'wallpaper {' '    monitor =' "    path = $p" '    fit_mode = cover' '}' >> "$tmp"
+            mkdir -p "$(dirname "$f")"
+            cat "$tmp" > "$f"
+            rm -f "$tmp"
+            echo "done"
+        `, "sh", path].concat(names))
+    }
+    // recolour Starship (palette line) and Ghostty: copy the theme's colours to ~/.config/ghostty/colors.conf and reload
+    // (live reload via SIGUSR2 needs Ghostty 1.2+; older versions pick it up in new windows)
+    function applyTerm(n) {
+        Quickshell.execDetached(["sh", "-c", `
+            mkdir -p "$HOME/.cache"
+            sf="$STARSHIP_CONFIG"; [ -f "$sf" ] || sf="$HOME/.config/starship.toml"
+            if [ -f "$sf" ] && grep -q "^palette *=" "$sf"; then
+                sed -i --follow-symlinks "s|^palette *=.*|palette = '$1'|" "$sf"
+                echo "$(date +%T) starship: $sf -> $1" >> "$HOME/.cache/qs-theme.log"
+            else
+                echo "$(date +%T) starship: no palette line in $sf (run starship-setup.sh)" >> "$HOME/.cache/qs-theme.log"
+            fi
+            # tell open shells (registered by qs-prompt.sh) to rebuild their prompt (SIGWINCH is harmless)
+            for f in "$HOME"/.cache/qs-shells/*; do
+                [ -f "$f" ] || continue
+                read -r pid st < "$f"
+                if [ -n "$pid" ] && [ -r "/proc/$pid/stat" ] && [ "$(awk '{print $22}' "/proc/$pid/stat")" = "$st" ]; then
+                    kill -WINCH "$pid" 2>/dev/null
+                else
+                    rm -f "$f"
+                fi
+            done
+            d="$HOME/.config/ghostty"
+            [ -f "$d/qs-themes/$1.conf" ] || exit 0
+            cp "$d/qs-themes/$1.conf" "$d/colors.conf"
+            v=$(ghostty --version 2>/dev/null | grep -oE '[0-9]+\\.[0-9]+\\.[0-9]+' | head -1)
+            [ -n "$v" ] && [ "$(printf '%s\\n' 1.2.0 "$v" | sort -V | head -1)" = "1.2.0" ] && pkill -USR2 -x ghostty
+            exit 0
+        `, "sh", n])
+    }
+    function apply(n) {
+        if (!palettes[n]) return
+        saved = n
+        name = n
+        put(stateFile, n)
+        applyTerm(n)
+        if (wallpapers[n]) setWall(wallpapers[n])
+    }
 
     function fade(c) { return Qt.rgba(c.r, c.g, c.b, 0) }
 }

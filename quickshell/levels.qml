@@ -8,14 +8,19 @@ import "./theme"
 
 ShellRoot {
     id: root
-    property bool open: true
-    property bool isOsd: Quickshell.env("LEVELS_OSD") === "1"   // no focus grab, hides itself
+    property bool open: false
+    property bool isOsd: false
 
-    Component.onCompleted: if (isOsd) hideTimer.start()
+    Component.onCompleted: {
+        flashAfterRead = Quickshell.env("LEVELS_OSD") === "1"
+        brightRead.running = true
+    }
 
-    onOpenChanged: if (!open) isOsd = false
+    onOpenChanged: {
+        if (!open) isOsd = false
+        else if (!brightRead.running) brightRead.running = true
+    }
 
-    // show the panel briefly (OSD) without changing anything
     function flash() {
         if (!open) { isOsd = true; open = true }
         if (isOsd) hideTimer.restart()
@@ -31,14 +36,28 @@ ShellRoot {
     property bool hasBacklight: false
     property double brightSetAt: 0
     property real brightPending: -1
-    property real stepAfterRead: 0
+    property bool flashAfterRead: false
 
-    // relative step; reads the real value first when the panel is closed
-    function stepBrightness(d) {
-        if (open && hasBacklight) { setBrightness(brightness + d); flash(); return }
-        stepAfterRead = d
-        if (!brightRead.running) brightRead.running = true
-        flash()
+    // re-read the real value, then show the OSD (keys change brightness outside qs)
+    function refresh() {
+        flashAfterRead = true
+        readDelay.restart()
+    }
+    // give the keybind's own brightnessctl a moment to land before reading
+    Timer {
+        id: readDelay
+        interval: 50
+        onTriggered: if (!brightRead.running) brightRead.running = true
+    }
+
+    // ignore the initial PipeWire volume/mute settling at startup
+    property bool armed: false
+    Timer { interval: 1500; running: true; onTriggered: root.armed = true }
+
+    // any manual interaction turns the OSD into the full panel
+    function interact() {
+        isOsd = false
+        hideTimer.stop()
     }
 
     function setBrightness(v) {
@@ -60,25 +79,20 @@ ShellRoot {
     Process {
         id: brightRead
         command: ["brightnessctl", "-m", "-e4", "-c", "backlight"]
+        onExited: if (root.flashAfterRead) { root.flashAfterRead = false; root.flash() }
         stdout: StdioCollector {
             onStreamFinished: {
                 const f = text.trim().split(",")
-                if (f.length < 5) { root.hasBacklight = false; root.stepAfterRead = 0; return }
-                root.hasBacklight = true
-                if (Date.now() - root.brightSetAt > 1000) root.brightness = parseInt(f[3]) / 100
-                if (root.stepAfterRead !== 0) {
-                    const d = root.stepAfterRead
-                    root.stepAfterRead = 0
-                    root.setBrightness(root.brightness + d)
-                }
+                root.hasBacklight = f.length >= 5
+                if (root.hasBacklight && Date.now() - root.brightSetAt > 1000) root.brightness = parseInt(f[3]) / 100
+                if (root.flashAfterRead) { root.flashAfterRead = false; root.flash() }
             }
         }
     }
     Timer {
         interval: 1000
-        running: root.open
+        running: root.open && !root.isOsd
         repeat: true
-        triggeredOnStart: true
         onTriggered: if (!brightRead.running) brightRead.running = true
     }
 
@@ -87,18 +101,12 @@ ShellRoot {
     readonly property var aud: sink ? sink.audio : null
     readonly property real vol: aud ? aud.volume : 0
     readonly property bool muted: aud ? aud.muted : false
-    PwObjectTracker { objects: [root.sink] }
+    PwObjectTracker { objects: root.sink ? [root.sink] : [] }
 
-    function volumeStep(d) {
-        if (!aud) return
-        aud.muted = false
-        aud.volume = Math.max(0, Math.min(1, aud.volume + d))
-        flash()
-    }
-    function volumeMute() {
-        if (!aud) return
-        aud.muted = !aud.muted
-        flash()
+    Connections {
+        target: root.aud
+        function onVolumeChanged() { if (root.armed) root.flash() }
+        function onMutedChanged() { if (root.armed) root.flash() }
     }
 
     function volIcon() {
@@ -112,83 +120,63 @@ ShellRoot {
         function toggle(): void { root.open = !root.open }
         function show(): void { root.open = true }
         function hide(): void { root.open = false }
-        function flash(): void { root.flash() }
-        function volumeUp(): void { root.volumeStep(0.05) }
-        function volumeDown(): void { root.volumeStep(-0.05) }
-        function volumeMute(): void { root.volumeMute() }
-        function brightnessUp(): void { root.stepBrightness(0.05) }
-        function brightnessDown(): void { root.stepBrightness(-0.05) }
+        function flash(): void { root.refresh() }
     }
 
     // ---- components ----
-    component VSlider: Item {
-        id: s
+    component Ruler: Item {
+        id: r
         property real value: 0
         property bool dim: false
+        readonly property int ticks: 26
         signal moved(real v)
 
-        implicitWidth: 30
-        implicitHeight: 150
+        implicitWidth: 170
+        implicitHeight: 30
 
         readonly property real v: Math.max(0, Math.min(1, value))
         property real shown: v
         Behavior on shown { enabled: !ma.pressed; NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+        readonly property int cur: Math.round(shown * (ticks - 1))
 
         function emit(x) { moved(Math.max(0, Math.min(1, x))) }
+        function at(x) { return (x - 2) / (width - 4) }
 
-        Rectangle {
-            anchors.fill: parent
-            radius: width / 2
-            color: Theme.track
-            border.width: 1
-            border.color: ma.containsMouse || ma.pressed ? Theme.borderHover : "transparent"
-            Behavior on border.color { ColorAnimation { duration: 140 } }
-
+        Repeater {
+            model: r.ticks
             Rectangle {
-                anchors.bottom: parent.bottom
-                width: parent.width
-                height: s.shown * parent.height
-                radius: width / 2
-                color: s.dim ? Theme.muted : Theme.accent
+                required property int index
+                readonly property bool isCur: index === r.cur
+                x: index * (r.width - 4) / (r.ticks - 1)
+                width: isCur ? 4 : 3
+                height: isCur ? 30 : index % 5 === 0 ? 18 : 12
+                radius: 2
+                anchors.verticalCenter: parent.verticalCenter
+                color: index > r.cur ? Theme.track : r.dim ? Theme.muted : Theme.accent
+                Behavior on height { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
             }
         }
 
         MouseArea {
             id: ma
             anchors.fill: parent
-            hoverEnabled: true
-            onPressed: m => s.emit(1 - m.y / s.height)
-            onPositionChanged: m => { if (pressed) s.emit(1 - m.y / s.height) }
-            onWheel: w => s.emit(s.v + (w.angleDelta.y > 0 ? 0.05 : -0.05))
+            onPressed: m => r.emit(r.at(m.x))
+            onPositionChanged: m => { if (pressed) r.emit(r.at(m.x)) }
+            onWheel: w => r.emit(r.v + (w.angleDelta.y > 0 ? 0.05 : -0.05))
         }
     }
 
-    component Lane: Column {
+    component Lane: Row {
         id: ln
         property real value: 0
         property string icon: ""
         property bool dim: false
         signal moved(real v)
         signal iconClicked()
-        spacing: 10
-
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: Math.round(ln.value * 100) + "%"
-            color: Theme.muted
-            font.family: Theme.font
-            font.pixelSize: 11
-        }
-
-        VSlider {
-            anchors.horizontalCenter: parent.horizontalCenter
-            value: ln.value
-            dim: ln.dim
-            onMoved: v => ln.moved(v)
-        }
+        spacing: 12
 
         Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: parent.verticalCenter
             width: 32; height: 32; radius: 16
             color: ima.containsMouse ? Theme.btnHover : Theme.fade(Theme.btnHover)
             Behavior on color { ColorAnimation { duration: 140 } }
@@ -206,26 +194,40 @@ ShellRoot {
                 onClicked: ln.iconClicked()
             }
         }
+
+        Ruler {
+            anchors.verticalCenter: parent.verticalCenter
+            value: ln.value
+            dim: ln.dim
+            onMoved: v => ln.moved(v)
+        }
+
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 34
+            horizontalAlignment: Text.AlignRight
+            text: Math.round(ln.value * 100) + "%"
+            color: Theme.muted
+            font.family: Theme.font
+            font.pixelSize: 11
+        }
     }
 
     // ---- window ----
     PanelWindow {
         id: win
-        property bool shown: false
-        Component.onCompleted: shown = true
-        property real p: root.open && shown ? 1 : 0
-        onPChanged: if (shown && p === 0 && !root.open) Qt.quit()
-        Behavior on p { NumberAnimation { duration: root.open ? 260 : 160; easing.type: root.open ? Easing.OutCubic : Easing.InCubic } }
+        property real p: root.open ? 1 : 0
+        Behavior on p { NumberAnimation { duration: root.open ? 220 : 140; easing.type: root.open ? Easing.OutCubic : Easing.InCubic } }
 
         visible: root.open || p > 0
-        anchors.right: true
-        margins.right: 8
+        anchors.bottom: true
+        margins.bottom: 48
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.namespace: "qslevels"
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+        WlrLayershell.keyboardFocus: root.isOsd ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
         color: "transparent"
-        implicitWidth: Math.max(row.implicitWidth, 96) + 44
-        implicitHeight: row.implicitHeight + 44
+        implicitWidth: col.implicitWidth + 44
+        implicitHeight: col.implicitHeight + 36
 
         HyprlandFocusGrab { windows: [win]; active: root.open && !root.isOsd; onCleared: root.open = false }
 
@@ -234,8 +236,7 @@ ShellRoot {
             focus: true
             Keys.onEscapePressed: root.open = false
             opacity: win.p
-            scale: 0.95 + 0.05 * win.p
-            transformOrigin: Item.Right
+            transform: Translate { y: (1 - win.p) * 14 }
 
             Rectangle {
                 anchors.fill: parent
@@ -245,24 +246,24 @@ ShellRoot {
                 border.width: 1
             }
 
-            Row {
-                id: row
+            Column {
+                id: col
                 anchors.centerIn: parent
-                spacing: 40
+                spacing: 16
 
                 Lane {
                     visible: root.hasBacklight
                     value: root.brightness
                     icon: root.brightIcon()
-                    onMoved: v => { root.isOsd = false; root.setBrightness(v) }
+                    onMoved: v => { root.interact(); root.setBrightness(v) }
                 }
 
                 Lane {
                     value: root.vol
                     dim: root.muted
                     icon: root.volIcon()
-                    onMoved: v => { root.isOsd = false; if (root.aud) { root.aud.muted = false; root.aud.volume = v } }
-                    onIconClicked: { root.isOsd = false; if (root.aud) root.aud.muted = !root.aud.muted }
+                    onMoved: v => { root.interact(); if (root.aud) { root.aud.muted = false; root.aud.volume = v } }
+                    onIconClicked: { root.interact(); if (root.aud) root.aud.muted = !root.aud.muted }
                 }
             }
         }

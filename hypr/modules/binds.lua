@@ -10,7 +10,7 @@ local exec = hl.dsp.exec_cmd
 -- Helpers
 -- ============================================================
 
-local levels_path = home .. "/Projects/Dotfiles/quickshell/levels.qml"
+local levels_path = home .. "/.config/quickshell/levels.qml"
 
 local levels_osd =
     "sh -c 'qs ipc -p " .. levels_path .. " call levels flash"
@@ -38,17 +38,19 @@ local shot_area = [[bash -c '
 -- Apps
 -- ============================================================
 
-bind(mainMod .. " + RETURN", exec(p.terminal .. " -e bash -lc 'fastfetch; exec bash'"))
-bind(mainMod .. " + N",      exec(p.terminal .. " -e nvim"))
-bind(mainMod .. " + E",      exec(p.fileManager))
-bind(mainMod .. " + B",      exec(p.browser))
-bind(mainMod .. " + SPACE",  exec("qs -p " .. home .. "/.config/quickshell/launcher.qml"))
-bind(mainMod .. " + C",      exec("snapshot"))
-bind(mainMod .. " + Y",      exec("emacs"))
-bind(mainMod .. " + T",      exec(home .. "/Downloads/PrismLauncher-Linux-x86_64.AppImage"))
-bind(mainMod .. " + A",      exec("qs -p " .. home .. "/.config/quickshell/Wallpaper.qml ipc call wallpaper toggle"))
-bind(mainMod .. " + U",      exec("qs -p " ..home.. "/.config/quickshell/power.qml"))
-bind(mainMod .. " + W",      exec(home .. "/.config/hypr/scripts/shell-toggle.sh toggle"))
+bind(mainMod .. " + RETURN",    exec(p.terminal .. " -e bash -lc 'fastfetch; exec bash'"))
+bind(mainMod .. " + N",         exec(p.terminal .. " -e nvim"))
+bind(mainMod .. " + E",         exec(p.fileManager))
+bind(mainMod .. " + B",         exec(p.browser))
+bind(mainMod .. " + SHIFT + B", exec("firefox"))
+bind(mainMod .. " + SPACE",     exec("qs -p " .. home .. "/.config/quickshell/launcher.qml"))
+bind(mainMod .. " + C",         exec("snapshot"))
+bind(mainMod .. " + Y",         exec("emacs"))
+bind(mainMod .. " + F",         exec(home .. "/Downloads/PrismLauncher-Linux-x86_64.AppImage"))
+bind(mainMod .. " + Z",         exec("qs -p " .. home .. "/.config/quickshell/Wallpaper.qml"))
+bind(mainMod .. " + X",         exec("qs -p " ..home.. "/.config/quickshell/power.qml"))
+bind(mainMod .. " + A",         exec("qs -p " ..home.. "/.config/quickshell/themes.qml"))
+bind(mainMod .. " + W",         exec(home .. "/.config/hypr/scripts/shell-toggle.sh toggle"))
 
 
 -- ============================================================
@@ -57,7 +59,7 @@ bind(mainMod .. " + W",      exec(home .. "/.config/hypr/scripts/shell-toggle.sh
 
 bind(mainMod .. " + Q", hl.dsp.window.close())
 bind(mainMod .. " + M", exec(shutdown_cmd))
-bind(mainMod .. " + Z", exec("hyprlock"))
+bind(mainMod .. " + T", exec("hyprlock"))
 bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 bind(mainMod .. " + P", hl.dsp.window.pseudo())
 bind(mainMod .. " + I", hl.dsp.layout("togglesplit"))

@@ -22,8 +22,10 @@ cursor-style-blink = false
 # Selection
 copy-on-select = true
 
-# Colors
+# Colors (default, used until a theme is applied)
 bold-is-bright = false
+
+app-notifications = no-config-reload,no-clipboard-copy
 
 background = #101010
 foreground = #DAD7D2
@@ -53,3 +55,10 @@ palette = 12=#B5BCC6
 palette = 13=#BFBAB4
 palette = 14=#C9C6C1
 palette = 15=#FFFFFF
+
+# ==========================
+# Theme switcher
+# Written by the quickshell theme picker; overrides the colours above.
+# The leading ? means "ignore if the file does not exist yet".
+# ==========================
+config-file = ?colors.conf

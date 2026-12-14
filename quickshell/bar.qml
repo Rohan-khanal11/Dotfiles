@@ -1,3 +1,4 @@
+//@ pragma UseQApplication
 import "./bar"
 import "./theme"
 import QtQuick
@@ -73,13 +74,21 @@ ShellRoot {
                     const m = l.match(/^([* ]):(\d+):([^:]*):(.+)$/)
                     if (!m) continue
                     const name = unesc(m[4])
-                    if (seen[name]) continue
-                    seen[name] = 1
-                    out.push({
-                        ssid: name, signal: +m[2], active: m[1] === "*",
+                    const act = m[1] === "*", sig = +m[2]
+                    const prev = seen[name]
+                    if (prev) {
+                        // same SSID on several APs: merge, never lose the active one
+                        if (act) { prev.active = true; prev.signal = sig }
+                        else if (!prev.active && sig > prev.signal) prev.signal = sig
+                        continue
+                    }
+                    const e = {
+                        ssid: name, signal: sig, active: act,
                         secure: m[3] !== "" && m[3] !== "--", security: m[3],
                         saved: !!saved[name]
-                    })
+                    }
+                    seen[name] = e
+                    out.push(e)
                 }
                 out.sort((a, b) => (b.active - a.active) || (b.signal - a.signal))
                 root.wifiList = out
@@ -261,8 +270,10 @@ ShellRoot {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                                    readonly property bool isNet: /nm-applet|network|nm-tray|nm_/i.test(String(ti.modelData.id) + " " + String(ti.modelData.title) + " " + String(ti.modelData.tooltipTitle))
                                     onClicked: mouse => {
-                                        if (mouse.button === Qt.LeftButton && !ti.modelData.onlyMenu) ti.modelData.activate()
+                                        if (mouse.button === Qt.LeftButton && ti.modelData.hasMenu && (isNet || ti.modelData.onlyMenu)) tmenu.open()
+                                        else if (mouse.button === Qt.LeftButton) ti.modelData.activate()
                                         else if (mouse.button === Qt.MiddleButton) ti.modelData.secondaryActivate()
                                         else if (ti.modelData.hasMenu) tmenu.open()
                                     }
