@@ -175,7 +175,7 @@ Singleton {
         mono: "/home/khanal/.config/hypr/images/vagabond2.png",
         catppuccin: "/home/khanal/.config/hypr/images/wallhaven-k899o7_1920x1080.png",
         rosepine: "/home/khanal/.config/hypr/images/wallhaven-d67q23_1920x1080.png",
-        everforest: "/home/khanal/.config/hypr/images/jkwvasp0pgz31.jpg",
+        everforest: "/home/khanal/.config/hypr/images/Pythagorus1.png",
         gruvbox: "/home/khanal/.config/hypr/images/fall-echo-tries.png",
         dracula: "/home/khanal/.config/hypr/images/street2.gif",
         crimson: "/home/khanal/.config/hypr/images/s3ivcgw49q5i1.png",

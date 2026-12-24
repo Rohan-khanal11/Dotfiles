@@ -3,7 +3,6 @@
 --  Palette / highlights live in lua/mono.lua
 -- ================================================================
 
-
 -- ================================================================
 --  Leader
 -- ================================================================
@@ -62,11 +61,9 @@ o.softtabstop = 4
 o.expandtab   = true
 o.smartindent = true
 
-
 -- ================================================================
 --  Plugins
 -- ================================================================
-
 vim.pack.add({
     { src = 'https://github.com/stevearc/oil.nvim' },
     { src = 'https://github.com/nvim-lua/plenary.nvim' },
@@ -77,13 +74,11 @@ vim.pack.add({
     { src = 'https://github.com/MeanderingProgrammer/render-markdown.nvim' },
 })
 
-
 -- ================================================================
 --  Colorscheme (palette + highlights in lua/mono.lua)
 -- ================================================================
 
 require('qs_theme').setup({ transparent = true })
-
 
 -- ================================================================
 --  Color display (#hex, rgb(), hsl(), named colors)
@@ -103,7 +98,6 @@ require('nvim-highlight-colors').setup({
 })
 
 vim.keymap.set('n', '<leader>tc', '<cmd>HighlightColors Toggle<CR>', { desc = '[T]oggle [C]olor display' })
-
 
 -- ================================================================
 --  Markdown
@@ -136,17 +130,14 @@ vim.api.nvim_create_autocmd('FileType', {
     end,
 })
 
-
 -- ================================================================
 --  Oil
 -- ================================================================
-
 require('oil').setup({
     view_options = { show_hidden = true },
 })
 
 vim.keymap.set('n', '<leader>e', '<cmd>Oil<CR>', { desc = 'Open file explorer' })
-
 
 -- ================================================================
 --  Telescope
@@ -169,7 +160,6 @@ vim.keymap.set('n', '<leader>sb', builtin.buffers,     { desc = '[S]earch [B]uff
 vim.keymap.set('n', '<leader>sh', builtin.help_tags,   { desc = '[S]earch [H]elp' })
 vim.keymap.set('n', '<leader>sd', builtin.diagnostics, { desc = '[S]earch [D]iagnostics' })
 vim.keymap.set('n', '<leader>sr', builtin.resume,      { desc = '[S]earch [R]esume' })
-
 
 -- ================================================================
 --  LSP
@@ -211,7 +201,6 @@ vim.api.nvim_create_autocmd('LspAttach', {
 -- ================================================================
 --  Diagnostics UI
 -- ================================================================
-
 vim.diagnostic.config({
     virtual_text     = { prefix = '●' },
     signs            = true,
@@ -283,7 +272,6 @@ au('BufReadPost', {
         end
     end,
 })
-
 
 -- ================================================================
 --  Neovide
